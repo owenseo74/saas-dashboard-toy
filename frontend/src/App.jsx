@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react'
 
 function App() {
+  const [type, setType] = useState('daily');
   const [trafficData, setTrafficData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchTraffic = async () => {
+      setLoading(true);
       try {
-        const response = await fetch('/api/traffic');
+        const response = await fetch(`/api/traffic?type=${type}`);
         if (!response.ok) {
           throw new Error('Failed to fetch traffic data');
         }
@@ -22,27 +24,43 @@ function App() {
     };
 
     fetchTraffic();
-  }, []);
+  }, [type]);
 
-  if (loading) {
-    return <div className="loading-container">Loading Dashboard...</div>;
-  }
-
-  if (error) {
-    return <div className="loading-container" style={{color: '#ef4444'}}>Error: {error}</div>;
-  }
-
-  const { today, history } = trafficData;
-  const maxVisitors = Math.max(...history.map(h => h.visitors), 1);
+  const { today, history } = trafficData || {};
+  const maxVisitors = history ? Math.max(...history.map(h => h.visitors), 1) : 1;
 
   return (
     <div className="dashboard-container">
-      <header className="header">
-        <h1>Traffic Overview</h1>
-        <p>Today's live traffic status and analytics</p>
+      <header className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <h1>Traffic Overview</h1>
+          <p>Today's live traffic status and analytics</p>
+        </div>
+        <div className="toggle-buttons">
+          <button 
+            className={`toggle-btn ${type === 'daily' ? 'active' : ''}`}
+            onClick={() => setType('daily')}
+          >
+            일간
+          </button>
+          <button 
+            className={`toggle-btn ${type === 'weekly' ? 'active' : ''}`}
+            onClick={() => setType('weekly')}
+          >
+            주간
+          </button>
+        </div>
       </header>
 
-      <div className="metrics-grid">
+      {error && (
+        <div className="loading-container" style={{color: '#ef4444', height: '50vh'}}>Error: {error}</div>
+      )}
+
+      {loading && !error ? (
+        <div className="loading-container" style={{height: '50vh'}}>데이터를 불러오는 중입니다...</div>
+      ) : trafficData && !error ? (
+        <>
+          <div className="metrics-grid">
         <div className="metric-card">
           <div className="metric-title">Total Visitors</div>
           <div className="metric-value">{today.totalVisitors.toLocaleString()}</div>
@@ -82,6 +100,8 @@ function App() {
           })}
         </div>
       </div>
+        </>
+      ) : null}
     </div>
   )
 }

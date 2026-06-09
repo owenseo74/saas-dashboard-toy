@@ -31,7 +31,18 @@ const getTrafficData = () => {
 };
 
 app.get('/api/traffic', (req, res) => {
-  res.json(getTrafficData());
+  const type = req.query.type || 'daily';
+  
+  // 기존 데이터 구조를 유지하면서 요구사항대로 트래픽 수만 분기하여 하드코딩합니다.
+  const data = getTrafficData();
+  
+  if (type === 'weekly') {
+    data.today.totalVisitors = 3500;
+  } else {
+    data.today.totalVisitors = 500;
+  }
+  
+  res.json(data);
 });
 
 app.listen(PORT, () => {
